@@ -67,6 +67,23 @@ import { WorkTimeModule } from './work-time/work-time.module';
           };
         }
 
+        // CUIDADO: synchronize altera o schema a partir das entidades.
+        // Útil para testes; desligue (DB_SYNCHRONIZE=false) com dados reais
+        const synchronize = process.env.DB_SYNCHRONIZE !== 'false';
+        // Bancos gerenciados (ex.: Neon) exigem SSL. Ligado por padrão com
+        // DATABASE_URL e desligado com os campos separados; DB_SSL força
+        const sslEnv = process.env.DB_SSL;
+
+        if (process.env.DATABASE_URL) {
+          return {
+            type: 'postgres',
+            url: process.env.DATABASE_URL,
+            ssl: sslEnv === 'false' ? false : { rejectUnauthorized: true },
+            synchronize,
+            autoLoadEntities: true,
+          };
+        }
+
         return {
           type: 'postgres',
           host: process.env.DB_HOST,
@@ -74,7 +91,8 @@ import { WorkTimeModule } from './work-time/work-time.module';
           username: process.env.DB_USERNAME,
           password: process.env.DB_PASSWORD,
           database: process.env.DB_DATABASE,
-          synchronize: true,
+          ssl: sslEnv === 'true' ? { rejectUnauthorized: true } : false,
+          synchronize,
           autoLoadEntities: true,
         };
       },

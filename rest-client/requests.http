@@ -10,38 +10,44 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "nickname": "leo-surfista22",
+  "nickname": "da-luz",
   "password": "123456"
 }
 
 ################### PLACE ###################
 
 ### Create place
-# @name createUser
+# @name createPlace
 POST {{baseUrl}}/place/me
 Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 {
   "name": "AAA Drinks e Discoteca - PF",
-  "code": null,
+  "code": "first",
   "businessName": "AAA",
-  "cnpj": "YYY.YYY.YYY/0001-YY",
-  "cpf": "YYY.YYY.YYY-YY",
+  "cnpj": "12.987.666/0001-22",
+  "cpf": "11566578945",
   "phone": "48999887790",
   "email": "aaa@email.com",
   "address": {
     "street": "Rua 13",
-    "neighborhood": "Quarta linha"
+    "neighborhood": "Quarta linha",
+    "city": "Balneário Gaivota",
+    "stateCode": "SC",
+    "postalCode": "88955000"
   },
   "postalBox": {
     "street": "Rua Quinze",
-    "neighborhood": "Docas"
+    "neighborhood": "Docas",
+    "city": "Balneário Gaivota",
+    "stateCode": "SC",
+    "postalCode": "88955-000"
   },
   "workTime": {
   "shift": "madrugada",
-  "initHour": 23,
-  "endHour": 6,
+  "initHour": "2026-11-28T16:00:00",
+  "endHour": "2026-11-28T23:00:00",
   "isDefault": true
   }
 }
@@ -111,14 +117,14 @@ Authorization: Bearer {{JwtToken}}
 
 ### Set user work time
 # @name CreateWorkTime
-PUT {{baseUrl}}/work-time-user/0694f8ac-bac1-454e-9059-77737e064f47
+PUT {{baseUrl}}/work-time-user/866f43a6-e296-44cd-912c-775f3bbc6807
 Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 {
-  "shift": "madrugada",
-  "initHour": "2026-06-10T19:30:00",
-  "endHour": "2026-06-11T03:00:00"
+  "shift": "personalizado",
+  "initHour": "2026-06-10T13:00:00",
+  "endHour": "2026-06-11T18:00:00"
 }
 
 ### Update work time
@@ -166,8 +172,9 @@ Content-Type: application/json
   "phone": "+5548999884499",
   "secondPhone": "+5548999884499",
   "email": "d@email.com",
-  "role": "operator",
-  "password": "123456"
+  "role": "admin",
+  "password": "123456",
+  "placeCode": "11566578945"
 }
 
   # "workTime": {
@@ -237,7 +244,7 @@ Authorization: Bearer {{JwtToken}}
 
 ### Read all users
 # @name readAllUsers
-GET {{baseUrl}}/user?role=motoboy
+GET {{baseUrl}}/user
 Authorization: Bearer {{JwtToken}}
 
 ### Read all motoboys
@@ -327,12 +334,13 @@ Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 {
-  "motoboy": "4fcd0dfc-b670-4595-84d5-b268f7bf1941",
-  "customer": "874cb730-aa1e-4bc5-b8f4-736c4ccdeb34",
-  "totalPurchase": 99.99,
-  "deliveryTax": 9.99,
-  "tip": 1.99,
-  "paymentMethod": "money"
+  "motoboy": null,
+  "customer": null,
+  "totalPurchase": 144.96,
+  "deliveryTax": 3,
+  "tip": 2.5,
+  "paymentMethod": "debit",
+  "placeCode": "11566578945"
 }
 
 ### Update delivery
@@ -496,7 +504,7 @@ Authorization: Bearer {{JwtToken}}
 
 ### Preview settlement
 # @name previewSettlement
-GET {{baseUrl}}/settlement/preview?from=2026-06-10&to=2026-06-11&id=0694f8ac-bac1-454e-9059-77737e064f47
+GET {{baseUrl}}/settlement/preview?from=2026-11-28&to=2026-11-28&nickname=da-luz
 Authorization: Bearer {{JwtToken}}
 
 ### Create settlement
@@ -506,10 +514,15 @@ Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 {
-  "from": "2025-11-17",
-  "to": "2025-11-17",
-  "initValue": 100,
-  "name": "Leonardo"
+  "from": "2026-11-29",
+  "to": "2026-11-30",
+  "initValue": 125,
+  "user": {
+    "id": null,
+    "name": null,
+    "nickname": "da-luz"
+  },
+  "placeCode": "11566578945"
 }
 
 ### Read settlement
@@ -524,7 +537,7 @@ Authorization: Bearer {{JwtToken}}
 
 ### Read all settlements
 # @name readAllSettlements
-GET {{baseUrl}}/settlement
+GET {{baseUrl}}/settlement?from=2026-11-29&to=2026-11-30&id=866f43a6-e296-44cd-912c-775f3bbc6807&isClosed=false
 Authorization: Bearer {{JwtToken}}
 
 ### Update settlement
@@ -546,7 +559,7 @@ Content-Type: application/json
 
 ### Delete settlement
 # @name deleteSettlement
-DELETE {{baseUrl}}/settlement/7f099db0-4530-4ea6-9a18-d7d0c317b33f
+DELETE {{baseUrl}}/settlement/77d62a71-b9b0-42e2-b662-3e55dcb8d334
 Authorization: Bearer {{JwtToken}}
 
 ################### TESTING ###################

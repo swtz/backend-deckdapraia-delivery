@@ -26,7 +26,7 @@ import { User } from 'src/user/entities/user.entity';
 import { ParseEmailPipe } from 'src/user/pipes/format-email.pipe';
 import { CreateSettlementDto } from './dto/create-settlement.dto';
 import { ParsePlaceCodePipe } from 'src/place/pipes/parse-place-code.pipe';
-import { FindOptionsOrder, FindOptionsOrderValue } from 'typeorm';
+import { Between, FindOptionsOrder, FindOptionsOrderValue } from 'typeorm';
 import { Settlement } from './entities/settlement.entity';
 import {
   CommonType,
@@ -135,11 +135,15 @@ export class SettlementController {
     @Query('phone', ParseBrPhonePipe) phone: string,
     @Query('secondPhone', ParseBrPhonePipe) secondPhone: string,
     @Query('placeCode', ParsePlaceCodePipe) placeCode: string,
+    @Query('from') fromDate: string,
+    @Query('to') toDate: string,
     @Query(new ParseOrderParamsPipe<CommonType<Settlement>>(settlementOrderMap))
     orderParams: {
       [K in keyof FindOptionsOrder<Settlement>]: FindOptionsOrderValue;
     },
   ) {
+    const { initDate: from, endDate: to } = await this.workTimeDateService.create({id}, fromDate, toDate);
+    const period = Between(from, to);
     const settlements = await this.settlementService.findAll(
       {
         weekDay,
@@ -155,6 +159,7 @@ export class SettlementController {
         },
         isClosed,
         placeCode,
+        createdAt: period
       },
       orderParams,
     );
@@ -193,7 +198,7 @@ export class SettlementController {
     return new ResponseSettlementDto(settlement);
   }
 
-  @Roles(Role.Admin)
+  @Roles(Role.Admin, Role.Operator)
   @Patch(':id/:flag')
   async updateIsClosed(
     @Param('id', ParseUUIDPipe) id: string,

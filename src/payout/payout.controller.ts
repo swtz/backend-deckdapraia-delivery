@@ -172,7 +172,7 @@ export class PayoutController {
     return new ResponsePayoutDto(payout);
   }
 
-  @Roles(Role.Admin)
+  @Roles(Role.Admin, Role.Operator)
   @Patch(':id/:flag')
   async updateIsClosed(
     @Param('id', ParseUUIDPipe) id: string,

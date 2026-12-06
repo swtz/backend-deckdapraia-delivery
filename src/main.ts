@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { InternalServerErrorException, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { parseCorsWhitelist } from './common/utils/parse-cors-whitelist';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
   const code = process.env.DEFAULT_PLACE_CODE;
@@ -13,7 +14,12 @@ async function bootstrap() {
     );
   }
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // O frontend (Next.js) encaminha as requisições por um proxy próprio e envia
+  // o IP real do usuário em 'X-Forwarded-For'. Confiar nesse proxy faz com que
+  // 'req.ip' (usado pelo ThrottlerGuard) seja o IP do usuário, e não o do Next.
+  app.set('trust proxy', process.env.TRUST_PROXY || 'loopback');
 
   app.use(
     helmet({
@@ -45,6 +51,7 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.APP_PORT ?? 3001);
+  // PORT: porta definida pela hospedagem (ex.: Render), usada se APP_PORT faltar
+  await app.listen(process.env.APP_PORT ?? process.env.PORT ?? 3001);
 }
 void bootstrap();

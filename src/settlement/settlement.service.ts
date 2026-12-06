@@ -288,11 +288,14 @@ export class SettlementService {
     workDay,
     operator,
   }: FindOptionsWhere<Settlement>) {
+    // Pode haver mais de um caixa no dia (fechamento parcial): o mais recente
+    // é o que vale para reaproveitar o initValue e para bloquear um novo caixa
     return this.settlementRepository.findOne({
       where: {
         workDay,
         operator,
       },
+      order: { createdAt: 'DESC' },
       relations: { operator: true },
     });
   }

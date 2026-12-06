@@ -82,6 +82,7 @@ work-time-user/me/interval-time/:uuid       POST        Criar horário de interv
 /delivery/me                                GET         Ler minhas entregas                              JWT             ALL
 /delivery?key=value                         GET         Ler todas as entregas                            JWT             ALL
 /delivery/me/:uuid                          PATCH       Atualizar entrega                                JWT             ADMIN/OPERATOR
+/delivery/me/attachTo/:uuid                 PATCH       Aceitar entrega sem motoboy                      JWT             MOTOBOY
 /delivery/me/:uuid                          DELETE      Apagar entrega                                   JWT             ADMIN/OPERATOR
 
 /tip/:uuid                                  DELETE      Apagar gorjeta                                   JWT             ADMIN/OPERATOR

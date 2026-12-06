@@ -135,6 +135,7 @@ export class DeliveryManMotorcycleController {
     return new ResponseDeliveryManDto(deliveryMan);
   }
 
+  @Roles(Role.Admin, Role.Operator)
   @Patch('motorcycle/restrict/:id')
   async updateRestrictMotorcycle(
     @Param('id', ParseUUIDPipe) id: string,
