@@ -1,4 +1,4 @@
 export default {
-  user: true,
+  user: { workTime: true },
   createdBy: true,
 };

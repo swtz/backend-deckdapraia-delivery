@@ -137,17 +137,28 @@ export class SettlementController {
     @Query('placeCode', ParsePlaceCodePipe) placeCode: string,
     @Query('from') fromDate: string,
     @Query('to') toDate: string,
+    @Query('workDate') workDate: string,
+    @Query('workDateFrom') workDateFrom: string,
+    @Query('workDateTo') workDateTo: string,
     @Query(new ParseOrderParamsPipe<CommonType<Settlement>>(settlementOrderMap))
     orderParams: {
       [K in keyof FindOptionsOrder<Settlement>]: FindOptionsOrderValue;
     },
   ) {
-    const { initDate: from, endDate: to } = await this.workTimeDateService.create({id}, fromDate, toDate);
+    // Por dia de trabalho (YYYY-MM-DD): compara o "workDay" salvo, que já usa
+    // o horário de quem abriu o caixa (próprio ou da loja). Sem isso, segue o
+    // filtro antigo por from/to na hora de criação.
+    const firstWorkDate = workDateFrom ?? workDate;
+    const lastWorkDate = workDateTo ?? workDate ?? workDateFrom;
+    const byWorkDate = firstWorkDate !== undefined;
+    const { initDate: from, endDate: to } = byWorkDate
+      ? this.workTimeDateService.workDateBounds(firstWorkDate, lastWorkDate)
+      : await this.workTimeDateService.create({ id }, fromDate, toDate);
     const period = Between(from, to);
     const settlements = await this.settlementService.findAll(
       {
         weekDay,
-        workDay,
+        workDay: byWorkDate ? period : workDay,
         operator: {
           nickname,
           id,
@@ -159,7 +170,7 @@ export class SettlementController {
         },
         isClosed,
         placeCode,
-        createdAt: period
+        createdAt: byWorkDate ? undefined : period,
       },
       orderParams,
     );

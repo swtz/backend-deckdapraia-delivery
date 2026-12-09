@@ -1,5 +1,6 @@
 import { Voucher } from '../entities/voucher.entity';
 import { SmallResponseUserDto } from 'src/user/dtos/user/small-response-user.dto';
+import { MediumResponseWorkTimeDto } from 'src/work-time/dto/work-time/medium-response-work-time.dto';
 
 export class ResponseVoucherDto {
   readonly id: string;
@@ -7,7 +8,9 @@ export class ResponseVoucherDto {
   readonly description: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
-  readonly user: SmallResponseUserDto;
+  readonly user: SmallResponseUserDto & {
+    workTime: MediumResponseWorkTimeDto | null;
+  };
   readonly createdBy: SmallResponseUserDto | null;
 
   constructor(voucher: Voucher) {
@@ -16,7 +19,12 @@ export class ResponseVoucherDto {
     this.description = voucher.description;
     this.createdAt = voucher.createdAt;
     this.updatedAt = voucher.updatedAt;
-    this.user = new SmallResponseUserDto(voucher.user);
+    this.user = {
+      ...new SmallResponseUserDto(voucher.user),
+      workTime: voucher.user.workTime
+        ? new MediumResponseWorkTimeDto(voucher.user.workTime)
+        : null,
+    };
     this.createdBy = voucher.createdBy
       ? new SmallResponseUserDto(voucher.createdBy)
       : null;

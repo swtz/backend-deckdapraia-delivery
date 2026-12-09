@@ -296,7 +296,7 @@ export class SettlementService {
         operator,
       },
       order: { createdAt: 'DESC' },
-      relations: { operator: true },
+      relations: { operator: { workTime: true } },
     });
   }
 
@@ -311,7 +311,7 @@ export class SettlementService {
         operator: { id: user.id },
       },
       order: orderParams,
-      relations: { operator: true },
+      relations: { operator: { workTime: true } },
     });
   }
 
@@ -324,7 +324,7 @@ export class SettlementService {
     return this.settlementRepository.find({
       where: queryParams,
       order: orderParams,
-      relations: { operator: true },
+      relations: { operator: { workTime: true } },
     });
   }
 

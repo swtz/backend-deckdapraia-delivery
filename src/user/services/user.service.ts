@@ -11,6 +11,7 @@ import {
   FindOptionsOrderValue,
   FindOptionsRelations,
   FindOptionsWhere,
+  In,
   Repository,
 } from 'typeorm';
 import { User } from '../entities/user.entity';
@@ -159,6 +160,14 @@ export class UserService {
         placeCode,
       },
       order: orderParams,
+      relations: essencial,
+    });
+  }
+
+  /** Usuários que têm algum dos papéis, com o horário próprio (workTime) */
+  findAllByRoles(roles: RoleEnum[]) {
+    return this.userRepository.find({
+      where: { roles: { name: In(roles) } },
       relations: essencial,
     });
   }

@@ -19,7 +19,11 @@ export class ResponseDeliveryDto {
   readonly placeCode: string;
   readonly change: number | null;
   readonly tip: Pick<Tip, 'id' | 'amount'> | null;
-  readonly operator: SmallResponseUserDto | null;
+  readonly operator:
+    | (SmallResponseUserDto & {
+        workTime: MediumResponseWorkTimeDto | null;
+      })
+    | null;
   readonly motoboy:
     | (SmallResponseUserDto & {
         workTime: MediumResponseWorkTimeDto | null;
@@ -49,7 +53,12 @@ export class ResponseDeliveryDto {
         }
       : null;
     this.operator = delivery.operator
-      ? new SmallResponseUserDto(delivery.operator)
+      ? {
+          ...new SmallResponseUserDto(delivery.operator),
+          workTime: delivery.operator.workTime
+            ? new MediumResponseWorkTimeDto(delivery.operator.workTime)
+            : null,
+        }
       : null;
     this.motoboy = delivery.motoboy
       ? {

@@ -52,11 +52,39 @@ export class VoucherController {
     @Query('secondPhone', ParseBrPhonePipe) secondPhone: string,
     @Query('from') fromDate: string,
     @Query('to') toDate: string,
+    @Query('workDate') workDate: string,
     @Query(new ParseOrderParamsPipe<CommonType<VoucherEntity>>(voucherOrderMap))
     orderParams: {
       [K in keyof FindOptionsOrder<VoucherEntity>]: FindOptionsOrderValue;
     },
   ) {
+    // Por dia de trabalho (YYYY-MM-DD): cada compra entra pela janela do seu
+    // dono (o motoboy), com o horário próprio dele ou o da loja. Filtrando
+    // um usuário (id, apelido...), vale só a janela dele.
+    if (workDate) {
+      const userFilter = {
+        nickname,
+        id,
+        name,
+        lastName,
+        email,
+        phone,
+        secondPhone,
+      };
+      const hasUser = Object.values(userFilter).some(
+        value => value !== undefined,
+      );
+      const windows = await this.workTimeDateService.workDateWindows(
+        workDate,
+        hasUser ? userFilter : [Role.Motoboy],
+      );
+      const vouchers = await this.voucherService.findAllByWorkDate(
+        windows,
+        orderParams,
+      );
+      return vouchers.map(voucher => new ResponseVoucherDto(voucher));
+    }
+
     const userData = {
       nickname,
       id,

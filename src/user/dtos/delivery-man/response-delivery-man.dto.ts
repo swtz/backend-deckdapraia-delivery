@@ -3,6 +3,7 @@ import { DeliveryMan } from 'src/user/entities/delivery-man.entity';
 import { SmallResponseMotorcycle } from 'src/user/types/motorcycle.type';
 import { SmallResponseUserDto } from '../user/small-response-user.dto';
 import { SmallResponseMotorcycleDto } from '../motorcycle/small-response-motorcycle.dto';
+import { MediumResponseWorkTimeDto } from 'src/work-time/dto/work-time/medium-response-work-time.dto';
 
 export class ResponseDeliveryManDto {
   readonly id: string;
@@ -10,7 +11,9 @@ export class ResponseDeliveryManDto {
   readonly createdAt: Date;
   readonly updatedAt: Date;
   readonly tips: Omit<Tip, 'motoboy'>[] | null;
-  readonly user: SmallResponseUserDto;
+  readonly user: SmallResponseUserDto & {
+    workTime: MediumResponseWorkTimeDto | null;
+  };
   readonly motorcycle: SmallResponseMotorcycle | null;
 
   constructor(deliveryMan: DeliveryMan) {
@@ -18,7 +21,12 @@ export class ResponseDeliveryManDto {
     this.daily = deliveryMan.daily;
     this.createdAt = deliveryMan.createdAt;
     this.updatedAt = deliveryMan.updatedAt;
-    this.user = new SmallResponseUserDto(deliveryMan.user);
+    this.user = {
+      ...new SmallResponseUserDto(deliveryMan.user),
+      workTime: deliveryMan.user.workTime
+        ? new MediumResponseWorkTimeDto(deliveryMan.user.workTime)
+        : null,
+    };
     this.motorcycle = deliveryMan.motorcycle
       ? new SmallResponseMotorcycleDto(deliveryMan.motorcycle)
       : null;

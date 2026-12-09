@@ -10,7 +10,9 @@ import {
   FindOptionsOrderValue,
   FindOptionsWhere,
   Repository,
+  Between,
 } from 'typeorm';
+import { WorkDateWindow } from 'src/place/services/work-time-date.service';
 import { Voucher } from './entities/voucher.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserService } from 'src/user/services/user.service';
@@ -212,6 +214,27 @@ export class VoucherService {
       relations,
     });
     return vouchers;
+  }
+
+  /**
+   * Compras de um dia de trabalho: cada uma entra pela janela do seu dono
+   * (o motoboy), com o horário próprio dele ou o da loja.
+   */
+  async findAllByWorkDate(
+    windows: WorkDateWindow[],
+    orderParams?: {
+      [K in keyof FindOptionsOrder<Voucher>]: FindOptionsOrderValue;
+    },
+  ) {
+    if (!windows.length) return [];
+    return this.voucherRepository.find({
+      where: windows.map(({ user, initDate, endDate }) => ({
+        user: { id: user.id },
+        createdAt: Between(initDate, endDate),
+      })),
+      order: orderParams,
+      relations,
+    });
   }
 
   async sum(queryParams: FindAllParams, manager?: EntityManager) {

@@ -26,7 +26,7 @@ import { User } from 'src/user/entities/user.entity';
 import { ParseEmailPipe } from 'src/user/pipes/format-email.pipe';
 import { CreatePayoutDto } from './dto/create-payout-dto';
 import { ParsePlaceCodePipe } from 'src/place/pipes/parse-place-code.pipe';
-import { FindOptionsOrder, FindOptionsOrderValue } from 'typeorm';
+import { Between, FindOptionsOrder, FindOptionsOrderValue } from 'typeorm';
 import { Payout } from './entities/payout.entity';
 import {
   CommonType,
@@ -123,15 +123,28 @@ export class PayoutController {
     @Query('phone', ParseBrPhonePipe) phone: string,
     @Query('secondPhone', ParseBrPhonePipe) secondPhone: string,
     @Query('placeCode', ParsePlaceCodePipe) placeCode: string,
+    @Query('workDate') workDate: string,
+    @Query('workDateFrom') workDateFrom: string,
+    @Query('workDateTo') workDateTo: string,
     @Query(new ParseOrderParamsPipe<CommonType<Payout>>(payoutOrderMap))
     orderParams: {
       [K in keyof FindOptionsOrder<Payout>]: FindOptionsOrderValue;
     },
   ) {
+    // Por dia de trabalho (YYYY-MM-DD): o "workDay" salvo já usa o horário
+    // do motoboy (próprio ou da loja), então basta comparar a data
+    const firstWorkDate = workDateFrom ?? workDate;
+    const lastWorkDate = workDateTo ?? workDate ?? workDateFrom;
+    const workDayPeriod =
+      firstWorkDate !== undefined
+        ? this.workTimeDateService.workDateBounds(firstWorkDate, lastWorkDate)
+        : undefined;
     const payouts = await this.payoutService.findAll(
       {
         weekDay,
-        workDay,
+        workDay: workDayPeriod
+          ? Between(workDayPeriod.initDate, workDayPeriod.endDate)
+          : workDay,
         motoboy: {
           user: {
             nickname,

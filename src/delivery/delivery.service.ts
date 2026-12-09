@@ -11,7 +11,9 @@ import {
   FindOptionsOrderValue,
   FindOptionsWhere,
   Repository,
+  Between,
 } from 'typeorm';
+import { WorkDateWindow } from 'src/place/services/work-time-date.service';
 import { Delivery } from './entities/delivery.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreateDeliveryDto } from './dto/create-delivery.dto';
@@ -341,6 +343,39 @@ export class DeliveryService {
     });
 
     return deliveries;
+  }
+
+  /**
+   * Entregas de um dia de trabalho em que cada uma entra pela janela do seu
+   * dono: quem lançou ("operator") ou o motoboy, cada um com o horário próprio
+   * ou o da loja (ver WorkTimeDateService.workDateWindows).
+   */
+  async findAllByWorkDate(
+    queryParams: Omit<FindAllParams, 'type' | 'userData' | 'from' | 'to'> & {
+      owner: 'operator' | 'motoboy';
+      windows: WorkDateWindow[];
+    },
+    orderParams?: {
+      [K in keyof FindOptionsOrder<Delivery>]: FindOptionsOrderValue;
+    },
+  ) {
+    const { owner, windows, ...filters } = queryParams;
+    if (!windows.length) return [];
+
+    const base = new DeliveryFindAllFactory().factoryMethod(filters);
+    const where = windows.map(({ user, initDate, endDate }) => ({
+      ...base,
+      ...(owner === 'motoboy'
+        ? { motoboy: { user: { id: user.id } } }
+        : { operator: { id: user.id } }),
+      createdAt: Between(initDate, endDate),
+    }));
+
+    return this.deliveryRepository.find({
+      where,
+      order: orderParams,
+      relations,
+    });
   }
 
   async sumDeliveryTaxCol(queryParams: FindAllParams) {

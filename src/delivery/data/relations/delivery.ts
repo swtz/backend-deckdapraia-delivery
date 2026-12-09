@@ -1,7 +1,7 @@
 import { full } from 'src/user/data/relations/delivery-man';
 
 export default {
-  operator: true,
+  operator: { workTime: true },
   motoboy: full,
   customer: true,
   address: true,

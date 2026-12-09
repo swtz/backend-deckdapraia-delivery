@@ -115,6 +115,7 @@ export class DeliveryController {
     @Query('motorcycleLicensePlate') motorcycleLicensePlate: string,
     @Query('from') fromDate: string,
     @Query('to') toDate: string,
+    @Query('workDate') workDate: string,
     @Query(
       'paymentMethod',
       new ParseEnumPipe(PaymentMethod, { optional: true }),
@@ -126,6 +127,42 @@ export class DeliveryController {
       [K in keyof FindOptionsOrder<Delivery>]: FindOptionsOrderValue;
     },
   ) {
+    // Por dia de trabalho (YYYY-MM-DD): cada entrega entra pela janela do seu
+    // dono, com o horário próprio dele ou o da loja. "type" diz quem é o dono:
+    // sem type, quem lançou (Admin ou Tele-vendas); motoboy, o motoboy.
+    // Filtrando um usuário (id, apelido...), vale só a janela dele.
+    if (workDate) {
+      const userFilter = {
+        nickname,
+        id,
+        name,
+        lastName,
+        email,
+        phone,
+        secondPhone,
+      };
+      const hasUser = Object.values(userFilter).some(
+        value => value !== undefined,
+      );
+      const roles = type === undefined ? [Role.Admin, Role.Operator] : [type];
+      const windows = await this.workTimeDateService.workDateWindows(
+        workDate,
+        hasUser ? userFilter : roles,
+      );
+      const deliveries = await this.deliveryService.findAllByWorkDate(
+        {
+          owner: type === Role.Motoboy ? 'motoboy' : 'operator',
+          windows,
+          isPaid,
+          paymentMethod,
+          placeCode,
+          motorcycleLicensePlate,
+        },
+        orderParams,
+      );
+      return deliveries.map(delivery => new ResponseDeliveryDto(delivery));
+    }
+
     const userData = {
       nickname,
       id,
