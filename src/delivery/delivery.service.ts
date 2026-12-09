@@ -74,9 +74,10 @@ export class DeliveryService {
             manager,
           )
         : null;
-      const defaultAddress = dto.customer
+      // Endereço escolhido (precisa ser do cliente) ou, sem ele, o padrão
+      const address = dto.customer
         ? await this.addressService.findOneOwnedOrFail(
-            { isDefault: true },
+            dto.address ? { id: dto.address } : { isDefault: true },
             { id: dto.customer },
             manager,
           )
@@ -103,7 +104,7 @@ export class DeliveryService {
         operator,
         motoboy,
         customer,
-        address: defaultAddress,
+        address,
         placeCode: dto.placeCode,
         change: dto.change,
       };
@@ -160,15 +161,15 @@ export class DeliveryService {
             { id: dto.customer },
             manager,
           );
-          const newDefaultAddress =
-            await this.addressService.findOneOwnedOrFail(
-              { isDefault: true },
-              { id: dto.customer },
-              manager,
-            );
+          // Endereço escolhido junto com o novo cliente ou, sem ele, o padrão
+          const newAddress = await this.addressService.findOneOwnedOrFail(
+            dto.address ? { id: dto.address } : { isDefault: true },
+            { id: dto.customer },
+            manager,
+          );
 
           delivery.customer = newCustomer;
-          delivery.address = newDefaultAddress;
+          delivery.address = newAddress;
         }
       }
 

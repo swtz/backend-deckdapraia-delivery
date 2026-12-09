@@ -54,6 +54,11 @@ export class CreateDeliveryDto {
   @IsUUID('4', { message: 'Formato inválido' })
   customer!: string | null;
 
+  /** Endereço do cliente; sem ele, a entrega usa o endereço padrão */
+  @IsOptional()
+  @IsUUID('4', { message: 'Formato inválido' })
+  address?: string;
+
   @IsNotEmpty({ message: 'Campo estabelecimento não pode estar vazio' })
   @IsString({ message: 'Formato inválido' })
   placeCode!: string;
