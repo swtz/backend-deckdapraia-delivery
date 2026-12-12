@@ -36,7 +36,8 @@ export class AddressService {
   async update(dto: UpdateAddressDto, id: string, manager?: EntityManager) {
     const address = await this.findOneByOrFail({ id }, true, manager);
     const { customer } = address;
-    trimWhiteSpacesFromDto(dto, 4, 'number', 'stateCode', 'location');
+    // Só barra texto vazio/espaços; os tamanhos mínimos ficam no DTO
+    trimWhiteSpacesFromDto(dto, 1, 'number', 'stateCode', 'location');
     address.complement =
       dto.complement !== null ? dto.complement || address.complement : null;
 
@@ -87,7 +88,8 @@ export class AddressService {
   }
 
   generateAddress(dto: CreateAddressDto, isDefault = true) {
-    trimWhiteSpacesFromDto(dto, 4, 'number', 'stateCode', 'location');
+    // Só barra texto vazio/espaços; os tamanhos mínimos ficam no DTO
+    trimWhiteSpacesFromDto(dto, 1, 'number', 'stateCode', 'location');
     const address = {
       street: dto.street,
       number: dto.number === null ? undefined : dto.number,
