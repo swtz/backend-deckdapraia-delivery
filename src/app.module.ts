@@ -73,6 +73,12 @@ import { WorkTimeModule } from './work-time/work-time.module';
         // Bancos gerenciados (ex.: Neon) exigem SSL. Ligado por padrão com
         // DATABASE_URL e desligado com os campos separados; DB_SSL força
         const sslEnv = process.env.DB_SSL;
+        // Migrations pendentes rodam ao iniciar a API, numa única transação.
+        // Com synchronize ligado elas também rodam, antes da sincronização
+        const migrations = {
+          migrations: [__dirname + '/database/migrations/*.js'],
+          migrationsRun: true,
+        };
 
         if (process.env.DATABASE_URL) {
           return {
@@ -81,6 +87,7 @@ import { WorkTimeModule } from './work-time/work-time.module';
             ssl: sslEnv === 'false' ? false : { rejectUnauthorized: true },
             synchronize,
             autoLoadEntities: true,
+            ...migrations,
           };
         }
 
@@ -94,6 +101,7 @@ import { WorkTimeModule } from './work-time/work-time.module';
           ssl: sslEnv === 'true' ? { rejectUnauthorized: true } : false,
           synchronize,
           autoLoadEntities: true,
+          ...migrations,
         };
       },
     }),
