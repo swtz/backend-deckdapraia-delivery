@@ -19,10 +19,10 @@ export class Address {
   @Column({ length: 16, default: 'S/N' })
   number!: string;
 
-  @Column({ type: 'varchar', length: 32, nullable: true })
+  @Column({ type: 'varchar', length: 56, nullable: true })
   complement!: string | null;
 
-  @Column({ type: 'varchar', length: 32, nullable: true })
+  @Column({ type: 'varchar', length: 56, nullable: true })
   referencePoint!: string | null;
 
   @Column({ length: 32 })
@@ -31,7 +31,7 @@ export class Address {
   @Column({ length: 32, default: '88955-000' })
   postalCode!: string;
 
-  @Column({ length: 32, default: 'BALNEARIO_GAIVOTA' })
+  @Column({ length: 56, default: 'Balneário Gaivota' })
   city!: string;
 
   @Column({ length: 2, default: 'SC' })

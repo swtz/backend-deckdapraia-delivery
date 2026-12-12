@@ -16,8 +16,8 @@ export class Customer {
   @Column()
   name!: string;
 
-  @Column()
-  lastName!: string;
+  @Column({ type: 'varchar', nullable: true })
+  lastName!: string | null;
 
   @Column({ unique: true })
   nickname!: string;

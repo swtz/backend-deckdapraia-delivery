@@ -14,7 +14,7 @@ export class CreateAddressDto {
   @IsString({ message: 'Formato inválido' })
   @IsNotEmpty({ message: 'Campo rua não pode estar vazio' })
   @MaxLength(48, { message: 'Campo rua pode ter no máximo 48 caracteres' })
-  @MinLength(4, { message: 'Campo rua precisa ter no mínimo 4 caracteres' })
+  @MinLength(1, { message: 'Campo rua precisa ter no mínimo 1 caractere' })
   street!: string;
 
   @IsOptional()
@@ -26,29 +26,23 @@ export class CreateAddressDto {
   @IsOptional()
   @IsString({ message: 'Formato inválido' })
   @IsNotEmpty({ message: 'Campo complemento não pode estar vazio' })
-  @MaxLength(32, {
-    message: 'Campo complemento pode ter no máximo 32 caracteres',
-  })
-  @MinLength(8, {
-    message: 'Campo complemento precisa ter no mínimo 8 caracteres',
+  @MaxLength(56, {
+    message: 'Campo complemento pode ter no máximo 56 caracteres',
   })
   complement!: string | null;
 
   @IsOptional()
   @IsString({ message: 'Formato inválido' })
   @IsNotEmpty({ message: 'Campo ponto de referência não pode estar vazio' })
-  @MaxLength(32, {
-    message: 'Campo ponto de referência pode ter no máximo 32 caracteres',
-  })
-  @MinLength(8, {
-    message: 'Campo ponto de referência precisa ter no mínimo 8 caracteres',
+  @MaxLength(56, {
+    message: 'Campo ponto de referência pode ter no máximo 56 caracteres',
   })
   referencePoint!: string | null;
 
   @IsString({ message: 'Formato inválido' })
   @IsNotEmpty({ message: 'Campo bairro não pode estar vazio' })
   @MaxLength(32, { message: 'Campo bairro pode ter no máximo 32 caracteres' })
-  @MinLength(4, { message: 'Campo bairro precisa ter no mínimo 4 caracteres' })
+  @MinLength(3, { message: 'Campo bairro precisa ter no mínimo 3 caracteres' })
   neighborhood!: string;
 
   @IsPostalCode('BR', { message: 'CEP inválido' })
@@ -56,7 +50,7 @@ export class CreateAddressDto {
 
   @IsString({ message: 'Formato inválido' })
   @IsNotEmpty({ message: 'Campo cidade não pode estar vazio' })
-  @MaxLength(32, { message: 'Campo cidade pode ter no máximo 32 caracteres' })
+  @MaxLength(56, { message: 'Campo cidade pode ter no máximo 56 caracteres' })
   @MinLength(3, { message: 'Campo cidade precisa ter no mínimo 3 caracteres' })
   city!: string;
 

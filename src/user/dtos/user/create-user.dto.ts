@@ -16,7 +16,7 @@ export class CreateUserDto {
   @MaxLength(130, {
     message: 'O nome só pode ter no máximo 130 caracteres.',
   })
-  @MinLength(3, { message: 'O nome precisa ter no mínimo 3 caracteres' })
+  @MinLength(2, { message: 'O nome precisa ter no mínimo 2 caracteres' })
   name!: string;
 
   @IsString({ message: 'Formato inválido' })
@@ -24,7 +24,7 @@ export class CreateUserDto {
   @MaxLength(130, {
     message: 'O sobrenome só pode ter no máximo 130 caracteres.',
   })
-  @MinLength(3, { message: 'O sobrenome precisa ter no mínimo 3 caracteres' })
+  @MinLength(2, { message: 'O sobrenome precisa ter no mínimo 2 caracteres' })
   lastName!: string;
 
   @IsString({ message: 'Formato inválido' })
@@ -32,7 +32,7 @@ export class CreateUserDto {
   @MaxLength(130, {
     message: 'O apelido só pode ter no máximo 130 caracteres.',
   })
-  @MinLength(3, { message: 'O apelido precisa ter no mínimo 3 caracteres' })
+  @MinLength(1, { message: 'O apelido precisa ter no mínimo 1 caractere' })
   nickname!: string;
 
   @IsPhoneNumber('BR', { message: 'Telefone inválido' })

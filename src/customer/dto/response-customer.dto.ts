@@ -4,7 +4,7 @@ import { Customer } from '../entities/customer.entity';
 export class ResponseCustomerDto {
   readonly id: string;
   readonly name: string;
-  readonly lastName: string;
+  readonly lastName: string | null;
   readonly nickname: string;
   readonly phone: string;
   readonly secondPhone: string | null;
