@@ -18,6 +18,7 @@ export class ResponseDeliveryDto {
   readonly motorcycleLicensePlate: string | null;
   readonly placeCode: string;
   readonly change: number | null;
+  readonly bagValue: number | null;
   readonly tip: Pick<Tip, 'id' | 'amount'> | null;
   readonly operator:
     | (SmallResponseUserDto & {
@@ -46,6 +47,7 @@ export class ResponseDeliveryDto {
     this.motorcycleLicensePlate = delivery.motorcycleLicensePlate;
     this.placeCode = delivery.placeCode;
     this.change = delivery.change;
+    this.bagValue = delivery.bagValue;
     this.tip = delivery.tip
       ? {
           id: delivery.tip.id,

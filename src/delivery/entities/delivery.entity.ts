@@ -32,6 +32,9 @@ export class Delivery {
   @Column({ type: 'float', nullable: true })
   change!: number | null;
 
+  @Column('float', { nullable: true })
+  bagValue!: number | null;
+
   @Column({ default: false })
   isPaid!: boolean;
 

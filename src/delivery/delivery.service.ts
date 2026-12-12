@@ -107,6 +107,7 @@ export class DeliveryService {
         address,
         placeCode: dto.placeCode,
         change: dto.change,
+        bagValue: dto.change ? dto.change - dto.totalPurchase : null,
       };
       const created = await this.save(delivery, manager);
       return this.findOneByOrFail({ id: created.id }, manager);
@@ -211,9 +212,17 @@ export class DeliveryService {
       delivery.isPaid = dto.isPaid ?? delivery.isPaid;
       delivery.deliveryTax = dto.deliveryTax ?? delivery.deliveryTax;
       delivery.description = dto.description ?? delivery.description;
-      delivery.totalPurchase = dto.totalPurchase ?? delivery.totalPurchase;
       delivery.placeCode = dto.placeCode ?? delivery.placeCode;
       delivery.change = dto.change ?? delivery.change;
+      delivery.totalPurchase = dto.totalPurchase ?? delivery.totalPurchase;
+
+      if (dto.change && dto.totalPurchase) {
+        delivery.bagValue = dto.change - dto.totalPurchase;
+      } else if (dto.change) {
+        delivery.bagValue = dto.change - delivery.totalPurchase;
+      } else if (delivery.change && dto.totalPurchase) {
+        delivery.bagValue = delivery.change - dto.totalPurchase
+      }
 
       return this.save(delivery, manager);
     });
