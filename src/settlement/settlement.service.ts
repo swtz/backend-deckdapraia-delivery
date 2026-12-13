@@ -129,9 +129,15 @@ export class SettlementService {
 
       deliveries.forEach(delivery => {
         if (delivery.paymentMethod !== null) {
-          if (!delivery.isPaid && delivery.paymentMethod.name === PaymentMethod.Money) {
-            settlement.currentTotal -= delivery.bagValue ? delivery.bagValue : 0;
-            settlement.totalRemainingMotoboy += delivery.change || 0;
+          if (
+            !delivery.isPaid &&
+            delivery.paymentMethod.name === PaymentMethod.Money
+          ) {
+            settlement.currentTotal -= delivery.bagValue
+              ? delivery.bagValue
+              : 0;
+            settlement.totalRemainingMotoboy +=
+              (delivery.change || 0) + delivery.totalPurchase;
           }
 
           sumPaymentMethodSubtotal(
