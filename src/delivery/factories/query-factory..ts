@@ -33,6 +33,7 @@ class TotalPurchaseQuery implements Query {
   paymentMethod?: Partial<PaymentMethod>;
   isPaid?: boolean;
   createdAt?: FindOperator<Date>;
+  change?: number | null;
 }
 
 type DateParams = {
@@ -47,6 +48,7 @@ export type FindAllParams = {
   paymentMethod?: PaymentMethodEnum;
   placeCode?: string;
   motorcycleLicensePlate?: string;
+  change?: number | null;
 } & DateParams;
 
 abstract class AbstractFactory {
@@ -117,6 +119,7 @@ export class TotalPurchaseFactory extends AbstractFactory {
     to,
     paymentMethod,
     isPaid,
+    change,
   }: FindAllParams): Query {
     const queryObject = new TotalPurchaseQuery();
 
@@ -124,6 +127,7 @@ export class TotalPurchaseFactory extends AbstractFactory {
     queryObject.operator = userData;
     queryObject.paymentMethod = { name: paymentMethod };
     queryObject.isPaid = isPaid;
+    queryObject.change = change;
 
     return queryObject;
   }

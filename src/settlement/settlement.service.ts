@@ -125,7 +125,15 @@ export class SettlementService {
           isPaid: true,
         },
       );
-      settlement.totalRemainingMotoboy = 0;
+      settlement.totalRemainingMotoboy =
+        await this.deliveryService.sumTotalPurchaseCol({
+          userData,
+          from: newFrom,
+          to,
+          isPaid: false,
+          paymentMethod: PaymentMethod.Money,
+          change: null,
+        });
 
       deliveries.forEach(delivery => {
         if (delivery.paymentMethod !== null) {
@@ -136,8 +144,7 @@ export class SettlementService {
             settlement.currentTotal -= delivery.bagValue
               ? delivery.bagValue
               : 0;
-            settlement.totalRemainingMotoboy +=
-              (delivery.change || 0) + delivery.totalPurchase;
+            settlement.totalRemainingMotoboy += delivery.change || 0;
           }
 
           sumPaymentMethodSubtotal(
