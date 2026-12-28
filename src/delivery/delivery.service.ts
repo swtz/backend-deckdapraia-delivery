@@ -31,6 +31,7 @@ import {
   DeliveryFindAllFactory,
   DeliveryTaxFactory,
   FindAllParams,
+  includePartialPayments,
 } from './factories/query-factory.';
 import { DeliveryManService } from 'src/user/services/delivery-man.service';
 import { PartialPaymentService } from './services/partial-payment.service';
@@ -520,7 +521,7 @@ export class DeliveryService {
     const queryFactory = new DeliveryFindAllFactory();
     const queryObject = queryFactory.factoryMethod(queryParams);
     const deliveries = await this.deliveryRepository.find({
-      where: queryObject,
+      where: includePartialPayments(queryObject, queryParams.paymentMethod),
       order: orderParams,
       relations,
     });
@@ -546,13 +547,18 @@ export class DeliveryService {
     if (!windows.length) return [];
 
     const base = new DeliveryFindAllFactory().factoryMethod(filters);
-    const where = windows.map(({ user, initDate, endDate }) => ({
-      ...base,
-      ...(owner === 'motoboy'
-        ? { motoboy: { user: { id: user.id } } }
-        : { operator: { id: user.id } }),
-      createdAt: Between(initDate, endDate),
-    }));
+    const where = windows.flatMap(({ user, initDate, endDate }) =>
+      includePartialPayments(
+        {
+          ...base,
+          ...(owner === 'motoboy'
+            ? { motoboy: { user: { id: user.id } } }
+            : { operator: { id: user.id } }),
+          createdAt: Between(initDate, endDate),
+        },
+        filters.paymentMethod,
+      ),
+    );
 
     return this.deliveryRepository.find({
       where,

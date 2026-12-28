@@ -1,6 +1,7 @@
 import { Customer } from 'src/customer/entities/customer.entity';
 import { User } from 'src/user/entities/user.entity';
-import { Between, FindOperator, FindOptionsWhere } from 'typeorm';
+import { Between, FindOperator, FindOptionsWhere, Raw } from 'typeorm';
+import { Delivery } from '../entities/delivery.entity';
 import { PaymentMethod } from '../entities/payment-method.entity';
 import { PaymentMethod as PaymentMethodEnum } from '../enums/payment-methods.enum';
 import { Role } from 'src/common/role/roles.enum';
@@ -89,6 +90,36 @@ export class DeliveryFindAllFactory extends AbstractFactory {
     queryObject.placeCode = undefined;
     return queryObject;
   }
+}
+
+/**
+ * Ao filtrar por método de pagamento, inclui também as entregas que têm algum
+ * pagamento parcial com ele. A subconsulta evita que o filtro esconda os outros
+ * pagamentos parciais da mesma entrega.
+ */
+export function includePartialPayments(
+  query: FindOptionsWhere<Delivery>,
+  paymentMethod?: PaymentMethodEnum,
+): FindOptionsWhere<Delivery>[] {
+  if (!paymentMethod) return [query];
+
+  return [
+    query,
+    {
+      ...query,
+      paymentMethod: undefined,
+      id: Raw(
+        alias =>
+          `${alias} IN (
+            SELECT partial."deliveryId" FROM "partial_payment" partial
+            INNER JOIN "payment_method" method
+              ON method."id" = partial."paymentMethodId"
+            WHERE method."name" = :partialPaymentMethod
+          )`,
+        { partialPaymentMethod: paymentMethod },
+      ),
+    },
+  ];
 }
 
 export class DeliveryTaxFactory extends AbstractFactory {
