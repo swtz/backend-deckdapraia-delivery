@@ -28,14 +28,6 @@ class DeliveryTaxQuery implements Query {
   createdAt?: FindOperator<Date>;
 }
 
-class TotalPurchaseQuery implements Query {
-  operator?: FindOptionsWhere<User>;
-  paymentMethod?: Partial<PaymentMethod>;
-  isPaid?: boolean;
-  createdAt?: FindOperator<Date>;
-  change?: number | null;
-}
-
 type DateParams = {
   from?: Date;
   to?: Date;
@@ -48,7 +40,6 @@ export type FindAllParams = {
   paymentMethod?: PaymentMethodEnum;
   placeCode?: string;
   motorcycleLicensePlate?: string;
-  change?: number | null;
 } & DateParams;
 
 abstract class AbstractFactory {
@@ -107,27 +98,6 @@ export class DeliveryTaxFactory extends AbstractFactory {
     queryObject.createdAt = this.getDatePeriod(from, to);
     queryObject.motoboy = userData ? { user: userData } : undefined;
     queryObject.isPaid = isPaid;
-
-    return queryObject;
-  }
-}
-
-export class TotalPurchaseFactory extends AbstractFactory {
-  factoryMethod({
-    userData,
-    from,
-    to,
-    paymentMethod,
-    isPaid,
-    change,
-  }: FindAllParams): Query {
-    const queryObject = new TotalPurchaseQuery();
-
-    queryObject.createdAt = this.getDatePeriod(from, to);
-    queryObject.operator = userData;
-    queryObject.paymentMethod = { name: paymentMethod };
-    queryObject.isPaid = isPaid;
-    queryObject.change = change;
 
     return queryObject;
   }

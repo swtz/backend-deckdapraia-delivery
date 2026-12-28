@@ -31,7 +31,6 @@ import {
   DeliveryFindAllFactory,
   DeliveryTaxFactory,
   FindAllParams,
-  TotalPurchaseFactory,
 } from './factories/query-factory.';
 import { DeliveryManService } from 'src/user/services/delivery-man.service';
 import { PartialPaymentService } from './services/partial-payment.service';
@@ -566,21 +565,6 @@ export class DeliveryService {
     const queryFactory = new DeliveryTaxFactory();
     const queryObject = queryFactory.factoryMethod(queryParams);
     const total = await this.deliveryRepository.sum('deliveryTax', queryObject);
-
-    if (!total) {
-      return 0;
-    }
-
-    return setDecimalPlaces(total, 2);
-  }
-
-  async sumTotalPurchaseCol(queryParams: FindAllParams) {
-    const queryFactory = new TotalPurchaseFactory();
-    const queryObject = queryFactory.factoryMethod(queryParams);
-    const total = await this.deliveryRepository.sum(
-      'totalPurchase',
-      queryObject,
-    );
 
     if (!total) {
       return 0;
