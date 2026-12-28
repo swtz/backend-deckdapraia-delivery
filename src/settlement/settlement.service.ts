@@ -94,82 +94,66 @@ export class SettlementService {
       settlement.expectedTotal = exists.initValue;
     }
 
-    const generatePrefix = (name: PaymentMethod) => {
-      const prefix =
-        name === PaymentMethod.Credit || name === PaymentMethod.Debit
-          ? 'card'
-          : name;
-      return prefix;
-    };
+    // Uma entrega sem parciais vira uma única parcela
+    const payments = deliveries.flatMap(delivery =>
+      delivery.partialPayments && delivery.partialPayments.length > 0
+        ? delivery.partialPayments.map(partial => ({
+            method: partial.paymentMethod?.name,
+            value: partial.value,
+            change: partial.change,
+            bagValue: partial.bagValue,
+            isPaid: partial.isPaid,
+          }))
+        : [
+            {
+              method: delivery.paymentMethod?.name,
+              value: delivery.totalPurchase,
+              change: delivery.change,
+              bagValue: delivery.bagValue,
+              isPaid: delivery.isPaid,
+            },
+          ],
+    );
 
-    function sumPaymentMethodSubtotal(
-      prefix: PaymentMethod | 'card',
-      value: number,
-    ) {
-      const prop = `${prefix}Subtotal`;
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-      settlement[prop] = setDecimalPlaces(settlement[prop] + value, 2);
+    // compra: R$ 100,00 | troco: R$ 200,00
+    // bagValue = R$ 100,00 (valor que sai do caixa) logo:
+    //// currentTotal -= bagValue
+    // totalRemainingMotoboy = troco
+    // expectedTotal = initValue + total da compra
+    // bate o total da compra + o valor que saiu do caixa
+
+    // currentTotal deve conter apenas os pagamentos com isPaid === true
+
+    // se troco for mais do que o previsto é igual à gorjeta (?)
+    for (const { method, value, change, bagValue, isPaid } of payments) {
+      settlement.subtotal += value;
+      settlement.expectedTotal += value;
+
+      if (method === PaymentMethod.Money) settlement.moneySubtotal += value;
+      else if (method === PaymentMethod.Pix) settlement.pixSubtotal += value;
+      else if (method) settlement.cardSubtotal += value;
+
+      if (isPaid) {
+        settlement.currentTotal += value;
+      } else if (method === PaymentMethod.Money) {
+        settlement.currentTotal -= bagValue ?? 0;
+        settlement.totalRemainingMotoboy += change ? change : value;
+      }
     }
 
-    if (deliveries.length > 0) {
-      settlement.subtotal = await this.deliveryService.sumTotalPurchaseCol({
-        userData,
-        from: newFrom,
-        to,
-      });
-      settlement.currentTotal += await this.deliveryService.sumTotalPurchaseCol(
-        {
-          userData,
-          from: newFrom,
-          to,
-          isPaid: true,
-        },
-      );
-      settlement.totalRemainingMotoboy =
-        await this.deliveryService.sumTotalPurchaseCol({
-          userData,
-          from: newFrom,
-          to,
-          isPaid: false,
-          paymentMethod: PaymentMethod.Money,
-        });
-
-      deliveries.forEach(delivery => {
-        if (delivery.paymentMethod !== null) {
-          if (
-            !delivery.isPaid &&
-            delivery.paymentMethod.name === PaymentMethod.Money
-          ) {
-            settlement.currentTotal -= delivery.bagValue
-              ? delivery.bagValue
-              : 0;
-
-            if (delivery.change) {
-              settlement.totalRemainingMotoboy -= delivery.totalPurchase;
-              settlement.totalRemainingMotoboy += delivery.change;
-            }
-          }
-
-          sumPaymentMethodSubtotal(
-            generatePrefix(delivery.paymentMethod.name),
-            delivery.totalPurchase,
-          );
-        }
-
-        // compra: R$ 100,00 | troco: R$ 200,00
-        // bagValue = R$ 100,00 (valor que sai do caixa) logo:
-        //// currentTotal -= bagValue
-        // totalRemainingMotoboy = troco
-        // expectedTotal = initValue + (cálculo abaixo)
-        // bate o total da compra + o valor que saiu do caixa
-
-        // currentTotal deve conter a soma do totalPurchase
-        // apenas das delivery.isPaid === true
-
-        // se troco for mais do que o previsto é igual à gorjeta (?)
-      });
-      settlement.expectedTotal += settlement.subtotal;
+    const moneyFields = [
+      'subtotal',
+      'expectedTotal',
+      'currentTotal',
+      'moneySubtotal',
+      'pixSubtotal',
+      'cardSubtotal',
+      'totalRemainingMotoboy',
+    ] as const;
+    for (const field of moneyFields) {
+      settlement[field] = setDecimalPlaces(settlement[field], 2);
     }
+
     return settlement;
   }
 
