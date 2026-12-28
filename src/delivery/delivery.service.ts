@@ -36,6 +36,9 @@ import {
 import { DeliveryManService } from 'src/user/services/delivery-man.service';
 import { PartialPaymentService } from './services/partial-payment.service';
 import { CreatePartialPaymentDto } from './dto/create-partial-payment.dto';
+import { UpdatePartialPaymentDto } from './dto/update-partial-payment.dto';
+import { PartialPayment } from './entities/partialPayment.entity';
+import { resolveChange } from './utils/validate-payment-method';
 
 @Injectable()
 export class DeliveryService {
@@ -92,6 +95,8 @@ export class DeliveryService {
           ? await this.tipService.create(dto.tip, motoboy, manager)
           : undefined;
 
+      this.validatePaymentData(dto);
+
       const delivery = {
         description: dto.description,
         totalPurchase: dto.totalPurchase,
@@ -101,70 +106,35 @@ export class DeliveryService {
             ? motoboy.motorcycle.licensePlate
             : null,
         tip,
-        paymentMethod:
-          dto.paymentMethod !== null
-            ? await this.paymentMethodService.findOneOrCreate(
-                dto.paymentMethod,
-                manager,
-              )
-            : null,
-        partialPayments: null,
+        paymentMethod: dto.paymentMethod
+          ? await this.paymentMethodService.findOneOrCreate(
+              dto.paymentMethod,
+              manager,
+            )
+          : null,
         operator,
         motoboy,
         customer,
         address,
         placeCode: dto.placeCode,
-        change: dto.change,
-        bagValue: dto.change ? dto.change - dto.totalPurchase : null,
+        ...(dto.paymentMethod
+          ? resolveChange({
+              paymentMethod: dto.paymentMethod,
+              value: dto.totalPurchase,
+              change: dto.change,
+            })
+          : { change: null, bagValue: null }),
       };
-      let created = await this.save(delivery, manager);
+      const created = await this.save(delivery, manager);
 
-      if (dto.paymentMethod === null) {
-        if (!dto.partialPayments || dto.partialPayments.length <= 1) {
-          throw new BadRequestException(
-            'Selecione no mínimo 2 meios de pagamento para usar o pagamento parcial',
-          );
-        }
-
-        for (const partialPayment of dto.partialPayments) {
-          const partialPaymentEntity = await this.partialPaymentService.create(
-            partialPayment,
-            manager,
-          );
-
-          created = await this.save(
-            {
-              ...delivery,
-              partialPayments: created.partialPayments
-                ? [...created.partialPayments, partialPaymentEntity]
-                : [partialPaymentEntity],
-            },
-            manager,
-          );
-        }
-
-        const totalPartialValue = await this.partialPaymentService.sumValueCol(
-          {
-            delivery: { id: created.id },
-          },
+      if (!dto.paymentMethod) {
+        const partialPayments = await this.partialPaymentService.sync(
+          created.id,
+          [],
+          (dto.partialPayments ?? []).map(item => ({ ...item, isPaid: false })),
           manager,
         );
-
-        if (totalPartialValue > delivery.totalPurchase) {
-          throw new BadRequestException(
-            'O total dos valores parciais ultrapassa o total da compra',
-          );
-        }
-
-        if (totalPartialValue < created.totalPurchase) {
-          const missingValue = setDecimalPlaces(
-            created.totalPurchase - totalPartialValue,
-            2,
-          );
-          throw new BadRequestException(
-            `Faltam R$ ${missingValue} para completar o valor total da compra`,
-          );
-        }
+        this.validatePartialPaymentsTotal(partialPayments, dto.totalPurchase);
       }
 
       return this.findOneByOrFail({ id: created.id }, manager);
@@ -251,97 +221,14 @@ export class DeliveryService {
         }
       }
 
-      delivery.isPaid = dto.isPaid ?? delivery.isPaid;
       delivery.deliveryTax = dto.deliveryTax ?? delivery.deliveryTax;
       delivery.description = dto.description ?? delivery.description;
       delivery.placeCode = dto.placeCode ?? delivery.placeCode;
-      delivery.change = dto.change ?? delivery.change;
       delivery.totalPurchase = dto.totalPurchase ?? delivery.totalPurchase;
 
-      if (dto.change && dto.totalPurchase) {
-        delivery.bagValue = dto.change - dto.totalPurchase;
-      } else if (dto.change) {
-        delivery.bagValue = dto.change - delivery.totalPurchase;
-      } else if (delivery.change && dto.totalPurchase) {
-        delivery.bagValue = delivery.change - dto.totalPurchase;
-      }
+      await this.updatePayment(delivery, dto, manager);
 
-      let updated = await this.save(delivery, manager);
-      updated = await this.findOneByOrFail({ id: updated.id }, manager);
-
-      if (dto.paymentMethod) {
-        if (
-          (updated.paymentMethod &&
-            updated.paymentMethod.name !== dto.paymentMethod) ||
-          (!updated.paymentMethod && !updated.partialPayments)
-        ) {
-          const newPaymentMethod =
-            await this.paymentMethodService.findOneOrCreate(
-              dto.paymentMethod,
-              manager,
-            );
-
-          updated.paymentMethod = newPaymentMethod;
-          return this.save(updated, manager);
-        }
-
-        if (updated.partialPayments) {
-          for (const partialPayment of updated.partialPayments) {
-            await this.partialPaymentService.remove(partialPayment.id, manager);
-          }
-
-          const newPaymentMethod =
-            await this.paymentMethodService.findOneOrCreate(
-              dto.paymentMethod,
-              manager,
-            );
-
-          updated.paymentMethod = newPaymentMethod;
-          updated.partialPayments = null;
-          return this.save(updated, manager);
-        }
-      }
-
-      if (!dto.paymentMethod && dto.partialPayments) {
-        if (!updated.paymentMethod && updated.partialPayments) {
-          if (updated.partialPayments.length > dto.partialPayments.length) {
-            throw new UnprocessableEntityException('Quantidade inválida');
-          }
-
-          for (const partialPaymentDto of dto.partialPayments) {
-            await this.partialPaymentService.update(partialPaymentDto, manager);
-          }
-
-          updated = await this.findOneByOrFail({ id: updated.id }, manager);
-
-          const totalPartialValue =
-            await this.partialPaymentService.sumValueCol(
-              {
-                delivery: { id: updated.id },
-              },
-              manager,
-            );
-
-          if (totalPartialValue > delivery.totalPurchase) {
-            throw new BadRequestException(
-              'O total dos valores parciais ultrapassa o total da compra',
-            );
-          }
-
-          if (totalPartialValue < updated.totalPurchase) {
-            const missingValue = setDecimalPlaces(
-              updated.totalPurchase - totalPartialValue,
-              2,
-            );
-            throw new BadRequestException(
-              `Faltam R$ ${missingValue} para completar o valor total da compra`,
-            );
-          }
-        }
-      }
-
-      updated = await this.save(updated, manager);
-      return this.findOneByOrFail({ id: updated.id }, manager);
+      return this.findOneByOrFail({ id }, manager);
     });
   }
 
@@ -351,55 +238,170 @@ export class DeliveryService {
     dtos: CreatePartialPaymentDto[],
   ) {
     return this.dataSource.transaction(async manager => {
-      let delivery = await this.findOneOwnedByOrFail(userData, { id }, manager);
+      const delivery = await this.findOneOwnedByOrFail(
+        userData,
+        { id },
+        manager,
+      );
 
-      if (delivery.partialPayments && delivery.partialPayments.length > 1) {
+      if (delivery.partialPayments && delivery.partialPayments.length > 0) {
         throw new UnprocessableEntityException(
           'Já existem pagamentos parciais para essa entrega',
         );
       }
 
-      for (const dto of dtos) {
-        const partialPayment = await this.partialPaymentService.create(
-          dto,
-          manager,
-        );
+      await this.updatePayment(delivery, { partialPayments: dtos }, manager);
 
-        delivery = await this.save(
-          {
-            ...delivery,
-            partialPayments: delivery.partialPayments
-              ? [...delivery.partialPayments, partialPayment]
-              : [partialPayment],
-            paymentMethod: null,
-          },
-          manager,
-        );
-      }
-
-      const totalPartialValue = await this.partialPaymentService.sumValueCol(
-        { delivery: { id: delivery.id } },
-        manager,
-      );
-
-      if (totalPartialValue > delivery.totalPurchase) {
-        throw new BadRequestException(
-          'O total dos valores parciais ultrapassa o total da compra',
-        );
-      }
-
-      if (totalPartialValue < delivery.totalPurchase) {
-        const missingValue = setDecimalPlaces(
-          delivery.totalPurchase - totalPartialValue,
-          2,
-        );
-        throw new BadRequestException(
-          `Faltam R$ ${missingValue} para completar o valor total da compra`,
-        );
-      }
-
-      return delivery;
+      return this.findOneByOrFail({ id }, manager);
     });
+  }
+
+  /**
+   * Aplica os dados de pagamento e salva a entrega.
+   *
+   * - paymentMethod: pagamento único, remove os parciais existentes
+   * - partialPayments: a entrega fica exatamente com os parciais enviados
+   *
+   * Com parciais, a entrega está paga quando todos eles estão pagos.
+   */
+  private async updatePayment(
+    delivery: Delivery,
+    dto: Pick<
+      UpdateDeliveryDto,
+      | 'paymentMethod'
+      | 'partialPayments'
+      | 'isPaid'
+      | 'change'
+      | 'totalPurchase'
+    >,
+    manager: EntityManager,
+  ) {
+    const { partialPayments: current, ...data } = delivery;
+    const currentPartialPayments = current ?? [];
+    const isPartial =
+      !dto.paymentMethod &&
+      (!!dto.partialPayments || currentPartialPayments.length > 0);
+
+    this.validatePaymentData(dto, isPartial);
+
+    if (!isPartial) {
+      for (const partialPayment of currentPartialPayments) {
+        await this.partialPaymentService.remove(partialPayment.id, manager);
+      }
+
+      if (dto.paymentMethod) {
+        data.paymentMethod = await this.paymentMethodService.findOneOrCreate(
+          dto.paymentMethod,
+          manager,
+        );
+      }
+
+      const hasPaymentData =
+        dto.paymentMethod ||
+        typeof dto.change === 'number' ||
+        typeof dto.totalPurchase === 'number';
+
+      if (hasPaymentData) {
+        Object.assign(
+          data,
+          resolveChange({
+            paymentMethod: data.paymentMethod?.name,
+            value: data.totalPurchase,
+            change: dto.change,
+            currentChange: data.change,
+          }),
+        );
+      }
+
+      data.isPaid = dto.isPaid ?? data.isPaid;
+      await this.save(data, manager);
+      return;
+    }
+
+    // Marcar a entrega como paga (ou não paga) vale para todos os parciais.
+    // Se o valor enviado é o mesmo já salvo, quem decide são os parciais.
+    const newIsPaid =
+      typeof dto.isPaid === 'boolean' && dto.isPaid !== data.isPaid
+        ? dto.isPaid
+        : undefined;
+    // Um pagamento único já pago continua pago ao ser dividido
+    const defaultIsPaid =
+      currentPartialPayments.length === 0 ? data.isPaid : undefined;
+    const dtos: UpdatePartialPaymentDto[] =
+      dto.partialPayments ?? currentPartialPayments.map(({ id }) => ({ id }));
+    // Entrega não paga com todos os parciais pagos é contraditório: vale o da
+    // entrega. Se algum parcial não está pago, cada um mantém o que foi enviado
+    const unpayAll = newIsPaid === false && dtos.every(item => item.isPaid);
+
+    const partialPayments = await this.partialPaymentService.sync(
+      data.id,
+      currentPartialPayments,
+      dtos.map(item => ({
+        ...item,
+        isPaid: unpayAll
+          ? false
+          : newIsPaid || (item.isPaid ?? newIsPaid ?? defaultIsPaid),
+      })),
+      manager,
+    );
+    this.validatePartialPaymentsTotal(partialPayments, data.totalPurchase);
+
+    data.paymentMethod = null;
+    data.change = null;
+    data.bagValue = null;
+    data.isPaid = partialPayments.every(item => item.isPaid);
+    await this.save(data, manager);
+  }
+
+  private validatePaymentData(
+    dto: Pick<
+      UpdateDeliveryDto,
+      'paymentMethod' | 'partialPayments' | 'change'
+    >,
+    isPartial = !dto.paymentMethod,
+  ) {
+    if (dto.paymentMethod && dto.partialPayments?.length) {
+      throw new BadRequestException(
+        'Escolha entre um único método de pagamento ou pagamentos parciais',
+      );
+    }
+
+    if (!isPartial) return;
+
+    if (dto.partialPayments && dto.partialPayments.length <= 1) {
+      throw new BadRequestException(
+        'Selecione no mínimo 2 meios de pagamento para usar o pagamento parcial',
+      );
+    }
+
+    if (dto.change) {
+      throw new BadRequestException(
+        'Informe o troco no pagamento parcial em dinheiro',
+      );
+    }
+  }
+
+  private validatePartialPaymentsTotal(
+    partialPayments: PartialPayment[],
+    totalPurchase: number,
+  ) {
+    const missingValue = setDecimalPlaces(
+      totalPurchase -
+        partialPayments.reduce((total, { value }) => total + value, 0),
+      2,
+    );
+
+    if (missingValue < 0) {
+      throw new BadRequestException(
+        'O total dos valores parciais ultrapassa o total da compra',
+      );
+    }
+
+    if (missingValue > 0) {
+      throw new BadRequestException(
+        `Faltam R$ ${missingValue} para completar o valor total da compra`,
+      );
+    }
   }
 
   async attachTo(motoboy: User, id: string) {

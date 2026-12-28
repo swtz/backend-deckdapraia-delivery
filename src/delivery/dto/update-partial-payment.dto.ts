@@ -1,20 +1,16 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/mapped-types';
 import { CreatePartialPaymentDto } from './create-partial-payment.dto';
-import { IsBoolean, IsNumber, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 
 export class UpdatePartialPaymentDto extends PartialType(
-  OmitType(CreatePartialPaymentDto, ['totalPurchase']),
+  CreatePartialPaymentDto,
 ) {
+  /** Sem id, um novo pagamento parcial é adicionado à entrega */
+  @IsOptional()
   @IsUUID('4', { message: 'Formato inválido' })
-  id!: string;
+  id?: string | null;
 
   @IsOptional()
   @IsBoolean({ message: 'Campo pago precisa ser verdadeiro/falso' })
-  isPaid?: boolean;
-
-  @IsNumber(
-    { maxDecimalPlaces: 2 },
-    { message: 'Campo total da compra precisa ser um número' },
-  )
-  totalPurchase!: number;
+  isPaid?: boolean | null;
 }
