@@ -2,5 +2,13 @@
   "cSpell.words": ["whatsapp"],
   "[typescript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
-  }
+  },
+    "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+   "eslint.validate": [
+    "javascript",
+    "typescript",
+    "vue"
+  ]
 }
