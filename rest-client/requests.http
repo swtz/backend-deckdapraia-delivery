@@ -135,7 +135,7 @@ Content-Type: application/json
 
 {
   "initHour": "2026-12-12T10:00:00",
-  "endHour": "2026-12-12T17:00:00"
+  "endHour": "2026-12-12T23:00:00"
 }
 
 ### Find work time
@@ -337,23 +337,101 @@ Content-Type: application/json
 {
   "motoboy": null,
   "customer": null,
-  "totalPurchase": 87,
-  "deliveryTax": 10,
+  "totalPurchase": 50,
+  "deliveryTax": 11,
   "tip": null,
-  "paymentMethod": "money",
-  "change": 90,
+  "paymentMethod": "credit",
+  "change": null,
+  "placeCode": "11566578945"
+}
+
+### Create delivery
+# @name createDelivery
+POST {{baseUrl}}/delivery/me
+Authorization: Bearer {{JwtToken}}
+Content-Type: application/json
+
+{
+  "motoboy": null,
+  "customer": null,
+  "totalPurchase": 136.50,
+  "deliveryTax": 5,
+  "tip": null,
+  "paymentMethod": null,
+  "partialPayments": [
+    {
+      "totalPurchase": 136.50,
+      "value": 50,
+      "paymentMethod": "pix",
+      "change": null
+    }, 
+    {
+      "totalPurchase": 136.50,
+      "value": 50,
+      "paymentMethod": "credit",
+      "change": null
+    },
+    {
+      "totalPurchase": 136.50,
+      "value": 36.5,
+      "paymentMethod": "money",
+      "change": null
+    }
+  ],
+  "change": null,
   "placeCode": "11566578945"
 }
 
 ### Update delivery
 # @name updateDelivery
-PATCH {{baseUrl}}/delivery/me/54a307f1-e609-4b69-92b2-830ca27dba15
+PATCH {{baseUrl}}/delivery/me/4ba95c1e-a3bc-48b8-851a-9afce67ce108
 Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 {
   "isPaid": true,
-  "tip": null
+  "paymentMethod": null,
+  "partialPayments": [
+    {
+      "id": "3cace5b0-aab4-4967-b1f7-73e9d4f37894",
+      "totalPurchase": 50,
+      "value": 25,
+      "paymentMethod": "money",
+      "change": null,
+      "isPaid": true
+    },
+    {
+      "id": "52c3807d-3a72-4290-a290-61274bf7bf65",
+      "totalPurchase": 50,
+      "value": 25,
+      "paymentMethod": "debit",
+      "change": null
+    }
+  ]
+}
+
+### Turn to delivery's partial payments
+# @name turnToPartialPayments
+PATCH {{baseUrl}}/delivery/me/4ba95c1e-a3bc-48b8-851a-9afce67ce108/partial-payments
+Authorization: Bearer {{JwtToken}}
+Content-Type: application/json
+
+{
+  "paymentMethod": null,
+  "partialPayments": [
+    {
+      "totalPurchase": 50,
+      "value": 25,
+      "paymentMethod": "debit",
+      "change": null
+    },
+    {
+      "totalPurchase": 50,
+      "value": 25,
+      "paymentMethod": "money",
+      "change": null
+    }
+  ]
 }
 
 ### Delete tip
@@ -363,7 +441,7 @@ Authorization: Bearer {{JwtToken}}
 
 ### Delete delivery
 # @name deleteDelivery
-DELETE {{baseUrl}}/delivery/me/cc0d1e52-c3b6-4a9f-8d9d-8e0aadfeab1a
+DELETE {{baseUrl}}/delivery/me/dbd65dc5-b1ae-4cb9-900d-3df6bdba88e8
 Authorization: Bearer {{JwtToken}}
 
 ### Find all owned deliveries
@@ -373,7 +451,7 @@ Authorization: Bearer {{JwtToken}}
 
 ### Find delivery
 # @name findDelivery
-GET {{baseUrl}}/delivery/3f34e129-4036-4a75-ab73-b5231fb8731e
+GET {{baseUrl}}/delivery/4ba95c1e-a3bc-48b8-851a-9afce67ce108
 Authorization: Bearer {{JwtToken}}
 
 ### Find all deliveries
@@ -516,8 +594,8 @@ Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 {
-  "from": "2026-12-12",
-  "to": "2026-12-12",
+  "from": "2026-12-13",
+  "to": "2026-12-13",
   "initValue": 200,
   "user": {
     "id": null,
@@ -544,12 +622,12 @@ Authorization: Bearer {{JwtToken}}
 
 ### Update settlement
 # @name createSettlement
-PATCH {{baseUrl}}/settlement/98901d36-2cb1-48ac-9801-2bfd9cce9ff4
+PATCH {{baseUrl}}/settlement/b6f84bcd-c260-406f-ab09-9a071818d079
 Authorization: Bearer {{JwtToken}}
 Content-Type: application/json
 
 { 
-  "to": "2026-12-12",
+  "to": "2026-12-13",
   "description": null 
 }
 
