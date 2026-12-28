@@ -595,7 +595,7 @@ export class DeliveryService {
       if (delivery.tip !== null) {
         await this.tipService.remove(delivery.tip.id, manager);
       }
-      await this.deliveryRepository.delete({ id });
+      await manager.getRepository(Delivery).delete({ id });
       return delivery;
     });
   }
