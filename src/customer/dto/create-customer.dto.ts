@@ -30,7 +30,7 @@ export class CreateCustomerDto {
   @MaxLength(130, {
     message: 'O apelido só pode ter no máximo 130 caracteres.',
   })
-  @MinLength(1, {message: 'O apelido precisar ter no mínimo 1 caractere.'})
+  @MinLength(1, { message: 'O apelido precisar ter no mínimo 1 caractere.' })
   nickname!: string;
 
   @IsPhoneNumber('BR', { message: 'Telefone inválido' })
