@@ -5,6 +5,7 @@ import { SmallResponseCustomerType } from 'src/customer/types/customer.type';
 import { SmallResponseMotorcycleDto } from 'src/user/dtos/motorcycle/small-response-motorcycle.dto';
 import { MediumResponseWorkTimeDto } from 'src/work-time/dto/work-time/medium-response-work-time.dto';
 import { SmallResponseUserDto } from 'src/user/dtos/user/small-response-user.dto';
+import { PartialPayment } from '../entities/partialPayment.entity';
 
 export class ResponseDeliveryDto {
   readonly id: string;
@@ -14,6 +15,7 @@ export class ResponseDeliveryDto {
   readonly totalPurchase: number;
   readonly deliveryTax: number;
   readonly paymentMethod: string | null;
+  readonly partialPayments: PartialPayment[] | null;
   readonly isPaid: boolean;
   readonly motorcycleLicensePlate: string | null;
   readonly placeCode: string;
@@ -41,6 +43,10 @@ export class ResponseDeliveryDto {
     this.deliveryTax = delivery.deliveryTax;
     this.paymentMethod =
       delivery.paymentMethod !== null ? delivery.paymentMethod.name : null;
+    this.partialPayments =
+      delivery.partialPayments && delivery.partialPayments.length >= 1
+        ? delivery.partialPayments
+        : null;
     this.isPaid = delivery.isPaid;
     this.createdAt = delivery.createdAt;
     this.updatedAt = delivery.updatedAt;

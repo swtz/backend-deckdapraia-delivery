@@ -8,12 +8,14 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { PaymentMethod } from './payment-method.entity';
 import { Tip } from 'src/tip/entities/tip.entity';
+import { PartialPayment } from './partialPayment.entity';
 
 @Entity()
 export class Delivery {
@@ -64,6 +66,13 @@ export class Delivery {
     onUpdate: 'SET NULL',
   })
   paymentMethod!: PaymentMethod | null;
+
+  @OneToMany(() => PartialPayment, partialPayment => partialPayment.delivery, {
+    nullable: true,
+    onDelete: 'SET NULL',
+    onUpdate: 'SET NULL',
+  })
+  partialPayments!: PartialPayment[] | null;
 
   @ManyToOne(() => User, {
     nullable: true,

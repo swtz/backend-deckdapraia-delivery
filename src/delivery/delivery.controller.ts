@@ -5,6 +5,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseArrayPipe,
   ParseBoolPipe,
   ParseEnumPipe,
   ParseUUIDPipe,
@@ -32,6 +33,9 @@ import {
 import { deliveryOrderMap } from 'src/common/data/entity-instructions/ordering';
 import { FindOptionsOrder, FindOptionsOrderValue } from 'typeorm';
 import { Delivery } from './entities/delivery.entity';
+import { CreatePartialPaymentDto } from './dto/create-partial-payment.dto';
+import { validateChangeIfPaymentMethodIsMoney } from './utils/validate-payment-method';
+import { UpdatePartialPaymentDto } from './dto/update-partial-payment.dto';
 
 @Roles(Role.Admin, Role.Operator)
 @Controller('delivery')
@@ -45,18 +49,40 @@ export class DeliveryController {
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() dto: CreateDeliveryDto,
-    @Body('placeCode', ParsePlaceCodePipe) placeCode: string,
+    @Body(
+      'partialPayments',
+      new ParseArrayPipe({ items: CreatePartialPaymentDto, optional: true }),
+    )
+    partialPaymentDtos: CreatePartialPaymentDto[] | null,
+    @Body('placeCode', ParsePlaceCodePipe)
+    placeCode: string,
   ) {
-    if (dto.paymentMethod !== PaymentMethod.Money && dto.change) {
-      throw new BadRequestException(
-        'Campo troco só existe se a entrega for paga no dinheiro',
-      );
+    if (!dto.paymentMethod && !partialPaymentDtos) {
+      throw new BadRequestException('Informe o modo que a entrega será paga');
     }
 
-    if (dto.change && dto.change < dto.totalPurchase) {
-      throw new BadRequestException(
-        'O troco não pode ser menor que o total da compra',
-      );
+    if (dto.paymentMethod === null) {
+      if (!partialPaymentDtos || partialPaymentDtos.length <= 1) {
+        throw new BadRequestException(
+          'Selecione no mínimo 2 meios de pagamento para usar o pagamento parcial',
+        );
+      }
+
+      for (const partialPayment of partialPaymentDtos) {
+        validateChangeIfPaymentMethodIsMoney({
+          totalPurchase: partialPayment.totalPurchase,
+          paymentMethod: partialPayment.paymentMethod,
+          change: partialPayment.change ? partialPayment.change : 0,
+        });
+      }
+    }
+
+    if (dto.paymentMethod) {
+      validateChangeIfPaymentMethodIsMoney({
+        totalPurchase: dto.totalPurchase,
+        paymentMethod: dto.paymentMethod,
+        change: dto.change ? dto.change : 0,
+      });
     }
 
     const delivery = await this.deliveryService.create(
@@ -71,12 +97,40 @@ export class DeliveryController {
     @Req() req: AuthenticatedRequest,
     @Body() dto: UpdateDeliveryDto,
     @Body('placeCode', ParsePlaceCodePipe) placeCode: string,
+    @Body(
+      'partialPayments',
+      new ParseArrayPipe({ items: UpdatePartialPaymentDto, optional: true }),
+    )
+    partialPaymentDtos: UpdatePartialPaymentDto[] | null,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const delivery = await this.deliveryService.update(
-      { ...dto, placeCode },
+      { ...dto, placeCode, partialPayments: partialPaymentDtos },
       req.user,
       id,
+    );
+    return new ResponseDeliveryDto(delivery);
+  }
+
+  @Patch('me/:id/partial-payments')
+  async turnToPartialPayments(
+    @Req() req: AuthenticatedRequest,
+    @Body(
+      'partialPayments',
+      new ParseArrayPipe({ items: CreatePartialPaymentDto }),
+    )
+    partialPaymentDtos: CreatePartialPaymentDto[],
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    if (!partialPaymentDtos || partialPaymentDtos.length <= 1) {
+      throw new BadRequestException(
+        'Selecione no mínimo 2 meios de pagamento para usar o pagamento parcial',
+      );
+    }
+    const delivery = await this.deliveryService.turnToPartialPayments(
+      id,
+      req.user,
+      partialPaymentDtos,
     );
     return new ResponseDeliveryDto(delivery);
   }

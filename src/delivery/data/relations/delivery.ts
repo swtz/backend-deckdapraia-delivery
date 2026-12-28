@@ -6,5 +6,6 @@ export default {
   customer: true,
   address: true,
   paymentMethod: true,
+  partialPayments: { paymentMethod: true },
   tip: true,
 };

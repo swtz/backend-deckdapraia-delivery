@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -8,6 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { PaymentMethod } from '../enums/payment-methods.enum';
+import { CreatePartialPaymentDto } from './create-partial-payment.dto';
 
 export class CreateDeliveryDto {
   @IsOptional()
@@ -32,8 +34,13 @@ export class CreateDeliveryDto {
   @IsNotEmpty({ message: 'Campo valor da entrega não pode estar vazio' })
   deliveryTax!: number;
 
+  @IsOptional()
   @IsEnum(PaymentMethod, { message: 'Método de pagamento inválido' })
-  paymentMethod!: PaymentMethod;
+  paymentMethod!: PaymentMethod | null;
+
+  @IsOptional()
+  @IsArray({ message: 'Formato inválido' })
+  partialPayments!: CreatePartialPaymentDto[] | null;
 
   @IsOptional()
   @IsNumber(

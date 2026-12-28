@@ -11,10 +11,12 @@ import { PaymentMethodService } from './services/payment-method.service';
 import { TipModule } from 'src/tip/tip.module';
 import { PlaceModule } from 'src/place/place.module';
 import { WorkTimeModule } from 'src/work-time/work-time.module';
+import { PartialPayment } from './entities/partialPayment.entity';
+import { PartialPaymentService } from './services/partial-payment.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Delivery, PaymentMethod]),
+    TypeOrmModule.forFeature([Delivery, PaymentMethod, PartialPayment]),
     UserModule,
     CustomerModule,
     AddressModule,
@@ -23,7 +25,7 @@ import { WorkTimeModule } from 'src/work-time/work-time.module';
     WorkTimeModule,
   ],
   controllers: [DeliveryController],
-  providers: [DeliveryService, PaymentMethodService],
+  providers: [DeliveryService, PaymentMethodService, PartialPaymentService],
   exports: [DeliveryService],
 })
 export class DeliveryModule {}
